@@ -1,202 +1,135 @@
-#!/usr/bin/env python3
-
-import argparse
 import json
-from pathlib import Path
-
 import librosa
 import numpy as np
-import parselmouth
 
+VOICE_FILE = "voices/rocky.wav"
 
-def analyze_pitch(sound):
+y, sr = librosa.load(VOICE_FILE, sr=None)
 
-    pitch = sound.to_pitch()
+duration = librosa.get_duration(y=y, sr=sr)
 
-    values = pitch.selected_array["frequency"]
+# -------------------------
+# Pitch
+# -------------------------
 
-    values = values[values > 0]
+f0, voiced_flag, voiced_probs = librosa.pyin(
+    y,
+    sr=sr,
+    fmin=70,
+    fmax=300
+)
 
-    if len(values) == 0:
-        return {}
+pitch = f0[~np.isnan(f0)]
 
-    return {
-        "mean_hz": float(np.mean(values)),
-        "median_hz": float(np.median(values)),
-        "min_hz": float(np.min(values)),
-        "max_hz": float(np.max(values)),
-        "std_hz": float(np.std(values)),
-    }
+pitch_mean = float(np.mean(pitch))
+pitch_std = float(np.std(pitch))
+pitch_min = float(np.min(pitch))
+pitch_max = float(np.max(pitch))
 
+# -------------------------
+# RMS
+# -------------------------
 
-def analyze_energy(y):
+rms = librosa.feature.rms(y=y)[0]
 
-    rms = librosa.feature.rms(y=y)[0]
+# -------------------------
+# Spectral
+# -------------------------
 
-    peak = np.max(np.abs(y))
+centroid = librosa.feature.spectral_centroid(y=y, sr=sr)[0]
 
-    peak_db = librosa.amplitude_to_db(
-        np.array([peak]),
-        ref=1.0,
-    )[0]
+bandwidth = librosa.feature.spectral_bandwidth(y=y, sr=sr)[0]
 
-    return {
+rolloff = librosa.feature.spectral_rolloff(y=y, sr=sr)[0]
+
+zcr = librosa.feature.zero_crossing_rate(y)[0]
+
+# -------------------------
+# MFCC
+# -------------------------
+
+mfcc = librosa.feature.mfcc(
+    y=y,
+    sr=sr,
+    n_mfcc=20
+)
+
+mfcc_mean = np.mean(mfcc, axis=1).tolist()
+
+# -------------------------
+# Chroma
+# -------------------------
+
+chroma = librosa.feature.chroma_stft(
+    y=y,
+    sr=sr
+)
+
+chroma_mean = np.mean(chroma, axis=1).tolist()
+
+# -------------------------
+# Estimated speaking rate
+# -------------------------
+
+onsets = librosa.onset.onset_detect(
+    y=y,
+    sr=sr
+)
+
+speaking_rate = len(onsets) / duration
+
+profile = {
+
+    "sample_rate": sr,
+
+    "duration": duration,
+
+    "pitch": {
+
+        "mean": pitch_mean,
+
+        "std": pitch_std,
+
+        "min": pitch_min,
+
+        "max": pitch_max
+
+    },
+
+    "energy": {
+
         "rms": float(np.mean(rms)),
-        "peak_db": float(peak_db),
-    }
 
+        "dynamic": float(np.max(rms)-np.min(rms))
 
-def analyze_spectral(y, sr):
+    },
 
-    centroid = librosa.feature.spectral_centroid(
-        y=y,
-        sr=sr,
-    )
+    "spectral": {
 
-    bandwidth = librosa.feature.spectral_bandwidth(
-        y=y,
-        sr=sr,
-    )
-
-    rolloff = librosa.feature.spectral_rolloff(
-        y=y,
-        sr=sr,
-    )
-
-    zcr = librosa.feature.zero_crossing_rate(
-        y
-    )
-
-    return {
         "centroid": float(np.mean(centroid)),
+
         "bandwidth": float(np.mean(bandwidth)),
+
         "rolloff": float(np.mean(rolloff)),
-        "zcr": float(np.mean(zcr)),
-    }
 
+        "zcr": float(np.mean(zcr))
 
-def analyze_mfcc(y, sr):
+    },
 
-    mfcc = librosa.feature.mfcc(
-        y=y,
-        sr=sr,
-        n_mfcc=13,
-    )
+    "speech": {
 
-    return {
-        "mean": np.mean(
-            mfcc,
-            axis=1,
-        ).tolist()
-    }
+        "rate": speaking_rate
 
+    },
 
-def recommend(profile):
+    "mfcc": mfcc_mean,
 
-    pitch = profile["pitch"]["mean_hz"]
+    "chroma": chroma_mean
 
-    pitch_shift = 0
+}
 
-    if pitch > 150:
-        pitch_shift = -4
+with open("voices/rocky_profile.json","w") as f:
 
-    elif pitch > 130:
-        pitch_shift = -2
+    json.dump(profile,f,indent=4)
 
-    elif pitch < 90:
-        pitch_shift = 2
-
-    return {
-        "recommended_pitch_shift": pitch_shift,
-        "recommended_speed": 0.95,
-        "recommended_gain_db": 0,
-        "recommended_eq": {
-            "bass": 3,
-            "mid": 0,
-            "treble": -1,
-        },
-    }
-
-
-def main():
-
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument(
-        "input",
-        help="voice wav",
-    )
-
-    args = parser.parse_args()
-
-    wav = Path(args.input)
-
-    y, sr = librosa.load(
-        wav,
-        sr=None,
-    )
-
-    sound = parselmouth.Sound(
-        str(wav)
-    )
-
-    profile = {
-        "name": wav.stem,
-        "sample_rate": sr,
-        "duration": librosa.get_duration(
-            y=y,
-            sr=sr,
-        ),
-        "pitch": analyze_pitch(sound),
-        "energy": analyze_energy(y),
-        "speech": {
-            "tempo": float(
-                librosa.beat.tempo(
-                    y=y,
-                    sr=sr,
-                )[0]
-            )
-        },
-        "spectral": analyze_spectral(
-            y,
-            sr,
-        ),
-        "mfcc": analyze_mfcc(
-            y,
-            sr,
-        ),
-    }
-
-    profile["voice_style"] = recommend(
-        profile
-    )
-
-    output = wav.with_suffix(".json")
-
-    with open(
-        output,
-        "w",
-        encoding="utf8",
-    ) as f:
-
-        json.dump(
-            profile,
-            f,
-            indent=2,
-            ensure_ascii=False,
-        )
-
-    print("\nVoice Profile")
-    print("=" * 50)
-
-    print(json.dumps(
-        profile,
-        indent=2,
-        ensure_ascii=False,
-    ))
-
-    print(f"\nSaved -> {output}")
-
-
-if __name__ == "__main__":
-    main()
+print("Voice profile saved.")

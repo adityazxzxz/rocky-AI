@@ -1,0 +1,7 @@
+kokoro
+librosa
+numpy
+sounddevice
+soundfile
+scipy
+pedalboard

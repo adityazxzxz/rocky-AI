@@ -52,10 +52,16 @@ class KokoroEngine:
 
         print("=" * 50)
 
+        voice = self.profile.get(
+            "voice_style.kokoro_voice",
+            "af_heart"
+        )
+
         print("ROCKY PROFILE")
 
         print("=" * 50)
 
+        print(f"Voice : {voice}")
         print(f"Speed : {speed}")
         print(f"Pitch : {pitch}")
         print(f"Gain  : {gain}")
@@ -65,7 +71,7 @@ class KokoroEngine:
 
         generator = self.pipeline(
             text=text,
-            voice="af_heart",
+            voice=voice,
             speed=speed
         )
 

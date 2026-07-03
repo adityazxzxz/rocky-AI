@@ -13,9 +13,12 @@ soundfile
 
 faster-whisper
 
-webrtcvad
+webrtcvad-wheels
 
 librosa
 praat-parselmouth
 
-chatterbox-tts
+kokoro
+misaki
+espeakng-loader
+phonemizer-fork

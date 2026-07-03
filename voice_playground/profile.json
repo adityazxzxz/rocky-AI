@@ -1,0 +1,24 @@
+{
+    "voice": "am_adam",
+
+    "speed": 1.01,
+
+    "effects": {
+
+        "normalize": true,
+
+        "compressor": true,
+
+        "loudnorm": true,
+
+        "bass": -10,
+
+        "treble": 10,
+
+        "highpass": 90,
+
+        "lowpass": 12000,
+
+        "reverb": 0
+    }
+}

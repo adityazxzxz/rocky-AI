@@ -40,13 +40,37 @@
     ]
   },
   "voice_style": {
-    "recommended_pitch_shift": -4,
-    "recommended_speed": 0.95,
-    "recommended_gain_db": 0,
-    "recommended_eq": {
-      "bass": 3,
-      "mid": 0,
-      "treble": -1
-    }
+  "kokoro_voice": "am_adam",
+
+  "description": "Deep warm male assistant",
+
+  "recommended_speed": 1.05,
+
+  "recommended_pitch_shift": -0.10,
+
+  "recommended_gain_db": 1,
+
+  "recommended_eq": {
+    "low": 2,
+    "mid": -1,
+    "high": 2
+  },
+
+  "effects": {
+    "normalize": true,
+    "compressor": true,
+    "loudnorm": true,
+
+    "highpass": 70,
+    "lowpass": 11000,
+
+    "deesser": false,
+
+    "reverb": 0,
+
+    "stereo_width": 0,
+
+    "robot_mix": 0
   }
+}
 }

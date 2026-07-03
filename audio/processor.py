@@ -93,12 +93,12 @@ class AudioProcessor:
 
         bass = eq.get(
             "bass",
-            0,
+            eq.get("low", 0),
         )
 
         treble = eq.get(
             "treble",
-            0,
+            eq.get("high", 0),
         )
 
         if bass == 0 and treble == 0:
